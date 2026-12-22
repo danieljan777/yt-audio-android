@@ -12,6 +12,7 @@ import downloader
 import stream
 
 _options = downloader.build_options
+cookies: Path | None = None  # sesja YouTube w prywatnym folderze aplikacji
 
 
 def unpack(archive: Path, target: Path) -> None:
@@ -30,11 +31,44 @@ def unpack(archive: Path, target: Path) -> None:
 def use(runtimes: dict, ffmpeg_dir: str | None) -> None:
     """Podmienia w downloader silnik JavaScript i ffmpeg na te z telefonu."""
     extra = {"js_runtimes": runtimes, **({"ffmpeg_location": ffmpeg_dir} if ffmpeg_dir else {})}
-    downloader.build_options = lambda *a, **k: _options(*a, **k) | extra
+    def options(*args, **kwargs):
+        session = {"cookiefile": str(cookies)} if logged_in() else {}
+        return _options(*args, **kwargs) | extra | session
+
+    downloader.build_options = options
+
+
+def logged_in() -> bool:
+    return cookies is not None and cookies.exists()
+
+
+def save_session(header: str | None) -> bool:
+    """Ciasteczka youtube.com z okna logowania w formacie yt-dlp; False, gdy to nie zalogowana sesja."""
+    pairs = [pair.strip().split("=", 1) for pair in (header or "").split(";") if "=" in pair]
+    names = {name for name, _ in pairs}
+    if "LOGIN_INFO" not in names or not names & {"SAPISID", "__Secure-3PAPISID"}:
+        return False
+    lines = ["# Netscape HTTP Cookie File"]
+    lines += [f".youtube.com\tTRUE\t/\tTRUE\t2147483647\t{name}\t{value}" for name, value in pairs]
+    cookies.touch(mode=0o600)
+    cookies.chmod(0o600)
+    cookies.write_text("\n".join(lines) + "\n")
+    return True
+
+
+def logout() -> None:
+    cookies.unlink(missing_ok=True)
+
+
+def my_playlists() -> str:
+    titles = [p["title"] for p in downloader.list_my_playlists()]
+    return f"Twoje playlisty ({len(titles)}):\n" + "\n".join(titles)
 
 
 def prepare(native_dir: str, files_dir: str) -> None:
+    global cookies
     native, files = Path(native_dir), Path(files_dir)
+    cookies = files / "cookies.txt"
     libs, done = files / "ffmpeg", files / "ffmpeg" / "gotowe"
     stamp = str((native / "libffmpeg.zip.so").stat().st_size)
     if not done.exists() or done.read_text() != stamp:

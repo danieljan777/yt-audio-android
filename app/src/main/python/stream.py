@@ -16,7 +16,7 @@ MIME = {"webm": "audio/webm", "m4a": "audio/mp4", "mp4": "audio/mp4"}
 
 def resolve(video_id: str) -> tuple[str, dict, str]:
     options = downloader.build_options(downloader.LIBRARY, downloader.ARCHIVE)
-    keep = ("cookiesfrombrowser", "js_runtimes", "color")
+    keep = ("cookiefile", "js_runtimes", "color")
     with YoutubeDL({k: options[k] for k in keep if k in options}
                    | {"format": FORMAT, "quiet": True, "noplaylist": True}) as ydl:
         info = ydl.extract_info(f"https://www.youtube.com/watch?v={video_id}", download=False)

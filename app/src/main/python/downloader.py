@@ -135,7 +135,7 @@ def playlist_summary(info: dict) -> dict:
 def flat_info(url: str, limit: int = 1000) -> dict:
     """Same tytuły i linki, bez pobierania."""
     options = build_options(LIBRARY, ARCHIVE)
-    keep = ("cookiesfrombrowser", "js_runtimes", "color")
+    keep = ("cookiefile", "js_runtimes", "color")
     with YoutubeDL({k: options[k] for k in keep if k in options}
                    | {"extract_flat": "in_playlist", "playlistend": limit, "quiet": True}) as ydl:
         return ydl.extract_info(url, download=False)
@@ -152,8 +152,8 @@ def own_playlists(info: dict) -> list[dict]:
 
 
 def list_my_playlists() -> list[dict]:
-    if not os.environ.get("YT_AUDIO_BROWSER"):
-        raise ValueError("lista playlist wymaga cookies: ustaw YT_AUDIO_BROWSER")
+    if not build_options(LIBRARY, ARCHIVE).get("cookiefile"):
+        raise ValueError("najpierw zaloguj się do YouTube")
     return own_playlists(flat_info("https://www.youtube.com/feed/playlists"))
 
 
@@ -166,7 +166,7 @@ def radio_entries(info: dict) -> list[dict]:
 
 def radio(source: str | None, seed: str | None, own: list[str], fetch=flat_info) -> dict:
     """Lista podobnych utworów: od utworu seed albo z profilu (source: mix, liked, library)."""
-    logged_in = bool(os.environ.get("YT_AUDIO_BROWSER"))
+    logged_in = bool(build_options(LIBRARY, ARCHIVE).get("cookiefile"))
 
     def liked() -> str:
         entries = radio_entries(fetch("https://www.youtube.com/playlist?list=LL", limit=200))

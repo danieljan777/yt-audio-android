@@ -6,6 +6,7 @@ import android.media.MediaPlayer;
 import android.net.Uri;
 import android.os.Bundle;
 import android.os.Environment;
+import android.webkit.CookieManager;
 import android.view.View;
 import android.widget.Button;
 import android.widget.EditText;
@@ -31,7 +32,7 @@ public class MainActivity extends Activity {
     private final MediaPlayer player = new MediaPlayer();
     private EditText link;
     private TextView log;
-    private Button download, radio;
+    private Button download, radio, account, playlists;
     private PyObject spike;
 
     @Override
@@ -47,6 +48,8 @@ public class MainActivity extends Activity {
         download = button(column, "Pobierz", v -> download());
         radio = button(column, "Radio od tego utworu", v -> radio());
         button(column, "Zatrzymaj", v -> player.reset());
+        account = button(column, "Zaloguj do YouTube", v -> account());
+        playlists = button(column, "Moje playlisty", v -> playlists());
         log = new TextView(this);
         log.setTextSize(16);
         log.setTextIsSelectable(true);
@@ -66,7 +69,43 @@ public class MainActivity extends Activity {
             spike = Python.getInstance().getModule("spike");
             spike.callAttr("prepare", getApplicationInfo().nativeLibraryDir, getFilesDir().getPath());
             return null;
-        }, none -> log.setText("Gotowe. Wklej link."));
+        }, none -> {
+            log.setText("Gotowe. Wklej link.");
+            showAccount();
+        });
+    }
+
+    @Override
+    protected void onActivityResult(int request, int result, Intent data) {
+        if (result == RESULT_OK) {
+            log.setText("Zalogowano. Sprawdź przyciskiem „Moje playlisty”.");
+            showAccount();
+        }
+    }
+
+    private boolean loggedIn() {
+        return spike.callAttr("logged_in").toBoolean();
+    }
+
+    private void showAccount() {
+        account.setText(loggedIn() ? "Wyloguj" : "Zaloguj do YouTube");
+    }
+
+    private void account() {
+        if (spike == null) return;
+        if (!loggedIn()) {
+            startActivityForResult(new Intent(this, LoginActivity.class), 1);
+            return;
+        }
+        spike.callAttr("logout");
+        CookieManager.getInstance().removeAllCookies(null);
+        CookieManager.getInstance().flush();
+        log.setText("Wylogowano.");
+        showAccount();
+    }
+
+    private void playlists() {
+        run("Wczytuję playlisty…", () -> spike.callAttr("my_playlists").toString(), text -> log.setText(text));
     }
 
     @Override
@@ -103,6 +142,8 @@ public class MainActivity extends Activity {
     private <T> void run(String message, Job<T> job, Consumer<T> done) {
         download.setEnabled(false);
         radio.setEnabled(false);
+        account.setEnabled(false);
+        playlists.setEnabled(false);
         log.setText(message);
         worker.execute(() -> {
             T result = null;
@@ -118,6 +159,8 @@ public class MainActivity extends Activity {
                 if (isDestroyed()) return;
                 download.setEnabled(true);
                 radio.setEnabled(true);
+                account.setEnabled(true);
+                playlists.setEnabled(true);
                 if (failure != null) log.setText("Błąd: " + failure.getMessage());
                 else done.accept(value);
             });
