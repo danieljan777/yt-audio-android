@@ -8,7 +8,9 @@ for a in library ffmpeg; do
     curl -sfL -o "$T/$a.aar" "$M/$a/0.18.1/$a-0.18.1.aar"
     echo "$(curl -sfL "$M/$a/0.18.1/$a-0.18.1.aar.sha1")  $T/$a.aar" | sha1sum -c --quiet
 done
-mkdir -p app/src/main/jniLibs/arm64-v8a
-unzip -qoj "$T/library.aar" jni/arm64-v8a/libqjs.so -d app/src/main/jniLibs/arm64-v8a
-unzip -qoj "$T/ffmpeg.aar" 'jni/arm64-v8a/*' -d app/src/main/jniLibs/arm64-v8a
+for abi in arm64-v8a x86_64; do
+    mkdir -p "app/src/main/jniLibs/$abi"
+    unzip -qoj "$T/library.aar" "jni/$abi/libqjs.so" -d "app/src/main/jniLibs/$abi"
+    unzip -qoj "$T/ffmpeg.aar" "jni/$abi/*" -d "app/src/main/jniLibs/$abi"
+done
 rm -r "$T"

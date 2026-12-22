@@ -13,8 +13,9 @@ import com.chaquo.python.Python;
 
 /** Logowanie Google we własnym oknie; z niego bierzemy tylko ciasteczka youtube.com. */
 public class LoginActivity extends Activity {
-    private static final String LOGIN_URL = "https://accounts.google.com/ServiceLogin"
-            + "?service=youtube&continue=https://www.youtube.com/";
+    // przez youtube.com/signin, bo dopiero tam YouTube wystawia ciasteczko LOGIN_INFO
+    private static final String LOGIN_URL = "https://accounts.google.com/ServiceLogin?service=youtube&continue="
+            + android.net.Uri.encode("https://www.youtube.com/signin?action_handle_signin=true&app=desktop&next=%2F");
     private WebView web;
 
     @Override

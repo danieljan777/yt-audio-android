@@ -13,7 +13,8 @@ android {
         targetSdk = 35
         versionCode = 2
         versionName = "0.2-proba"
-        ndk { abiFilters += "arm64-v8a" }
+        // telefon to arm64; -Pemulator dokłada procesor komputera
+        ndk { abiFilters += if (project.hasProperty("emulator")) listOf("x86_64") else listOf("arm64-v8a") }
     }
 
     compileOptions {
