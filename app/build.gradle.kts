@@ -11,8 +11,8 @@ android {
         applicationId = "pl.ytaudio"
         minSdk = 24
         targetSdk = 35
-        versionCode = 2
-        versionName = "0.2-proba"
+        versionCode = 3
+        versionName = "0.3"
         // telefon to arm64; -Pemulator dokłada procesor komputera
         ndk { abiFilters += if (project.hasProperty("emulator")) listOf("x86_64") else listOf("arm64-v8a") }
     }

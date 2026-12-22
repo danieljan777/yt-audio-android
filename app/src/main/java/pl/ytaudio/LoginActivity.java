@@ -60,7 +60,7 @@ public class LoginActivity extends Activity {
     private boolean save() {
         if (isFinishing()) return true;
         String header = CookieManager.getInstance().getCookie("https://www.youtube.com");
-        if (!Python.getInstance().getModule("spike").callAttr("save_session", header).toBoolean()) return false;
+        if (!Python.getInstance().getModule("phone").callAttr("save_session", header).toBoolean()) return false;
         setResult(RESULT_OK);
         finish();
         return true;

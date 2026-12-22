@@ -1,0 +1,114 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#22172f">
+<title>yt-audio</title>
+<link rel="stylesheet" href="/app.css">
+</head>
+<body>
+<nav class="side" aria-label="Widoki">
+  <p class="brand"><span class="mark" aria-hidden="true"></span>yt-audio</p>
+  <a href="#kolekcja">Kolekcja</a>
+  <a href="#pobieranie">Pobieranie <span id="badge" class="badge" hidden></span></a>
+  <a href="#playlisty">Playlisty</a>
+  <a href="#radio">Radio</a>
+</nav>
+
+<main>
+  <form id="form" class="add">
+    <textarea id="urls" rows="1" placeholder="Wklej link z YouTube" aria-label="Linki z YouTube, po jednym w linii" required></textarea>
+    <button class="primary">Pobierz</button>
+  </form>
+  <p id="message" class="note" role="alert"></p>
+
+  <section id="kolekcja">
+    <header>
+      <div><h1>Twoja płytoteka</h1><p id="stats" class="muted"></p></div>
+      <input type="search" id="search" placeholder="Szukaj utworu, albumu, wykonawcy" aria-label="Szukaj w kolekcji">
+    </header>
+    <p id="empty" class="empty" hidden></p>
+    <ul id="albums" class="grid"></ul>
+  </section>
+
+  <section id="pobieranie" hidden>
+    <header><div><h1>Pobieranie</h1><p class="muted">Ostatnie zadania, od najnowszych.</p></div></header>
+    <p id="no-jobs" class="empty">Nic jeszcze nie pobierasz. Wklej link w polu powyżej.</p>
+    <ul id="jobs" class="rows"></ul>
+  </section>
+
+  <section id="playlisty" hidden>
+    <header><div><h1>Playlisty</h1><p class="muted">Wybierz utwory, które mają trafić na półkę.</p></div></header>
+    <div class="bar">
+      <button id="my-playlists" type="button">Moje playlisty</button>
+      <select id="mine" hidden aria-label="Twoje playlisty"></select>
+    </div>
+    <form id="playlist-form" class="bar">
+      <input type="url" id="playlist-url" placeholder="Albo wklej link do playlisty" aria-label="Link do playlisty" required>
+      <button>Pokaż utwory</button>
+    </form>
+    <p id="playlist-message" class="note" role="alert"></p>
+    <div id="playlist" hidden>
+      <div class="selection">
+        <h2 id="playlist-title"></h2>
+        <label><input type="checkbox" id="all"> zaznacz wszystkie</label>
+        <button id="download-selected" class="primary" type="button">Pobierz zaznaczone</button>
+      </div>
+      <div id="tracks" class="rows"></div>
+    </div>
+  </section>
+
+  <section id="radio" hidden>
+    <header><div><h1>Radio</h1><p class="muted">Podobne utwory dobiera YouTube. Radio od jednego utworu włączysz przyciskiem przy nim albo na pasku odtwarzacza.</p></div></header>
+    <div class="bar">
+      <button type="button" class="primary" data-radio="mix">Mój miks</button>
+      <button type="button" data-radio="liked">Z polubionych</button>
+      <button type="button" data-radio="library">Z mojej płytoteki</button>
+    </div>
+    <p id="radio-message" class="note" role="alert"></p>
+    <h2 id="radio-title"></h2>
+    <ul id="radio-tracks" class="rows"></ul>
+  </section>
+</main>
+
+<a id="dock" class="dock" href="#pobieranie" hidden>
+  <span class="spin" aria-hidden="true"></span>
+  <span class="dock-text"><span id="dock-title"></span><span id="dock-status" class="muted"></span></span>
+  <progress id="dock-bar" max="100" aria-label="Postęp pobierania"></progress>
+</a>
+
+<div id="player" class="player" hidden>
+  <div id="now-art" class="now-art"></div>
+  <div class="now-text"><span id="now-title"></span><span id="now-artist" class="muted"></span></div>
+  <div class="controls">
+    <button id="shuffle" type="button" aria-label="Losowa kolejność" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 7h3l12 10h3M3 17h3l3-2.5M14.5 9.5 18 7h3M18 4l3 3-3 3M18 14l3 3-3 3" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+    <button id="prev" type="button" aria-label="Poprzedni"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM19 5v14L9 12z"/></svg></button>
+    <button id="play" type="button" class="primary" aria-label="Odtwórz"><svg viewBox="0 0 24 24"><path class="i-play" d="M8 5l11 7-11 7z"/><path class="i-pause" d="M7 5h4v14H7zM13 5h4v14h-4z"/></svg></button>
+    <button id="next" type="button" aria-label="Następny"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM5 5l10 7-10 7z"/></svg></button>
+    <button id="radio-now" type="button" aria-label="Radio od tego utworu" title="Radio od tego utworu"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="2"/><path d="M7.8 7.8a6 6 0 0 0 0 8.4M16.2 7.8a6 6 0 0 1 0 8.4M4.9 4.9a10 10 0 0 0 0 14.2M19.1 4.9a10 10 0 0 1 0 14.2" fill="none" stroke="currentColor" stroke-width="2"/></svg></button>
+  </div>
+  <div class="timeline">
+    <span id="elapsed">0:00</span>
+    <input type="range" id="seek" min="0" max="1000" value="0" aria-label="Pozycja w utworze">
+    <span id="length">0:00</span>
+  </div>
+  <input type="range" id="volume" min="0" max="1" step="0.05" value="1" aria-label="Głośność">
+  <audio id="audio" preload="metadata"></audio>
+</div>
+
+<dialog id="album" aria-labelledby="album-title">
+  <div id="album-art" class="art-box"></div>
+  <div class="album-info">
+    <h2 id="album-title"></h2>
+    <p id="album-artist" class="muted"></p>
+    <ol id="album-tracks"></ol>
+    <form method="dialog"><button>Zamknij</button></form>
+  </div>
+</dialog>
+
+<script src="/app.js"></script>
+<script src="/player.js"></script>
+<script src="/radio.js"></script>
+</body>
+</html>

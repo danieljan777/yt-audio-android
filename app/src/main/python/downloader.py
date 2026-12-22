@@ -178,7 +178,7 @@ def radio(source: str | None, seed: str | None, own: list[str], fetch=flat_info)
         return radio_entries(fetch(f"https://www.youtube.com/watch?v={video_id}&list={mix}", limit=50))
 
     if source in ("mix", "liked") and not logged_in:
-        raise ValueError("to radio wymaga zalogowania: ustaw YT_AUDIO_BROWSER")
+        raise ValueError("to radio wymaga zalogowania: zaloguj się do YouTube")
     if source is None:
         if not thumbnail(seed):
             raise ValueError("to nie jest film z YouTube")
