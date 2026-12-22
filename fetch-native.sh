@@ -12,5 +12,6 @@ for abi in arm64-v8a x86_64; do
     mkdir -p "app/src/main/jniLibs/$abi"
     unzip -qoj "$T/library.aar" "jni/$abi/libqjs.so" -d "app/src/main/jniLibs/$abi"
     unzip -qoj "$T/ffmpeg.aar" "jni/$abi/*" -d "app/src/main/jniLibs/$abi"
+    python3 ffmpeg-deps.py "$T/library.aar" "$abi" "app/src/main/jniLibs/$abi/libffmpegdeps.zip.so"
 done
 rm -r "$T"

@@ -70,9 +70,11 @@ def prepare(native_dir: str, files_dir: str) -> None:
     native, files = Path(native_dir), Path(files_dir)
     cookies = files / "cookies.txt"
     libs, done = files / "ffmpeg", files / "ffmpeg" / "gotowe"
-    stamp = str((native / "libffmpeg.zip.so").stat().st_size)
+    archives = [native / "libffmpeg.zip.so", native / "libffmpegdeps.zip.so"]
+    stamp = "-".join(str(a.stat().st_size) for a in archives)
     if not done.exists() or done.read_text() != stamp:
-        unpack(native / "libffmpeg.zip.so", libs)
+        for archive in archives:
+            unpack(archive, libs)
         done.write_text(stamp)
     bin_dir = files / "bin"
     bin_dir.mkdir(exist_ok=True)
