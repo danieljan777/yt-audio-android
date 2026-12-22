@@ -17,9 +17,19 @@ MIME = {"webm": "audio/webm", "m4a": "audio/mp4", "mp4": "audio/mp4"}
 def resolve(video_id: str) -> tuple[str, dict, str]:
     options = downloader.build_options(downloader.LIBRARY, downloader.ARCHIVE)
     keep = ("cookiefile", "js_runtimes", "color")
-    with YoutubeDL({k: options[k] for k in keep if k in options}
-                   | {"format": FORMAT, "quiet": True, "noplaylist": True}) as ydl:
-        info = ydl.extract_info(f"https://www.youtube.com/watch?v={video_id}", download=False)
+    plain = {k: options[k] for k in keep if k in options} | {"format": FORMAT, "quiet": True, "noplaylist": True}
+    attempts = [plain]
+    if "cookiefile" in plain:
+        # na telefonie każdy klient to osobne, kilkunastosekundowe liczenie: najpierw jeden
+        attempts.insert(0, plain | {"extractor_args": {"youtube": {"player_client": ["tv_downgraded"]}}})
+    for attempt in attempts:
+        try:
+            with YoutubeDL(attempt) as ydl:
+                info = ydl.extract_info(f"https://www.youtube.com/watch?v={video_id}", download=False)
+            break
+        except Exception:
+            if attempt is attempts[-1]:
+                raise
     return info["url"], info.get("http_headers") or {}, MIME.get(info.get("ext"), "audio/webm")
 
 

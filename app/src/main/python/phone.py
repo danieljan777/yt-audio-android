@@ -1,8 +1,11 @@
 """To, co na telefonie jest inne niż na komputerze: ffmpeg, silnik JavaScript i sesja YouTube."""
 import os
 import stat
+import time
 import zipfile
 from pathlib import Path
+
+from yt_dlp.extractor.youtube.jsc._builtin.ejs import EJSBaseJCP
 
 import downloader
 
@@ -55,10 +58,22 @@ def logout() -> None:
     cookies.unlink(missing_ok=True)
 
 
+def remember_player(cache: Path) -> None:
+    """Przygotowany skrypt odtwarzacza YouTube zostaje na dysku: następne liczenie trwa kilka razy krócej.
+
+    yt-dlp domyślnie go nie zapisuje i nie usuwa starych kopii, więc robimy to tutaj.
+    """
+    EJSBaseJCP._ENABLE_PREPROCESSED_PLAYER_CACHE = True
+    for file in (cache / "challenge-solver").glob("*"):
+        if file.stat().st_mtime < time.time() - 30 * 86400:
+            file.unlink()
+
+
 def prepare(native_dir: str, files_dir: str) -> None:
     global cookies
     native, files = Path(native_dir), Path(files_dir)
     cookies = files / "cookies.txt"
+    remember_player(Path.home() / ".cache" / "yt-dlp")
     libs, done = files / "ffmpeg", files / "ffmpeg" / "gotowe"
     archives = [native / "libffmpeg.zip.so", native / "libffmpegdeps.zip.so"]
     stamp = "-".join(str(a.stat().st_size) for a in archives)
