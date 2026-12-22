@@ -1,0 +1,6 @@
+app/src/main/jniLibs/
+.gradle/
+build/
+local.properties
+__pycache__/
+dist/
