@@ -17,6 +17,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 import downloader
+import music as storage
 import phone
 from jobs import JobQueue, check as check_url
 from library import Library
@@ -63,8 +64,7 @@ class Server:
                  list_playlist=downloader.list_playlist, list_mine=downloader.list_my_playlists,
                  stream_seconds: float = 10):
         data, music = Path(data), Path(music)
-        download = download or functools.partial(downloader.download, library=music,
-                                                 archive=data / "archive.txt")
+        download = download or storage.saving_to(music, data.parent)
         self.queue = JobQueue(download, data / "jobs.db")
         self.library = Library(music)
         self.streamer = streamer or Streamer()
@@ -237,10 +237,11 @@ class Handler(BaseHTTPRequestHandler):
             time.sleep(0.5)
 
 
-def start(files_dir: str, music_dir: str) -> list[str]:
+def start(files_dir: str, music_dir: str, old_dir: str) -> list[str]:
     """[port, token]; przy ponownym otwarciu ekranu ten sam serwer."""
     global _running
     if _running is None:
         downloader.LIBRARY, downloader.ARCHIVE = Path(music_dir), Path(files_dir) / "archive.txt"
+        storage.move_songs(Path(old_dir), Path(music_dir))
         _running = Server(Path(files_dir) / "data", Path(music_dir))
     return [str(_running.port), _running.token]
